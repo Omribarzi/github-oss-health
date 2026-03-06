@@ -1,0 +1,74 @@
+databases:
+  - name: github-oss-health-db
+    databaseName: oss_health
+    user: oss_health
+    plan: free
+    region: oregon
+
+services:
+  - type: web
+    name: github-oss-health-api
+    runtime: python
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: github-oss-health-db
+          property: connectionString
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: API_RATE_LIMIT_SAFETY_THRESHOLD
+        value: "500"
+      - key: DEEP_ANALYSIS_MAX_REQUESTS_PER_RUN
+        value: "5000"
+
+  - type: cron
+    name: github-oss-health-discovery
+    runtime: python
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    schedule: "0 0 * * 0"  # Weekly Sunday midnight UTC
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: github-oss-health-db
+          property: connectionString
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHON_VERSION
+        value: "3.11"
+    startCommand: python app/cli.py discovery && python app/cli.py refresh-queue
+
+  - type: cron
+    name: github-oss-health-deep-analysis
+    runtime: python
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    schedule: "0 6 * * 3,6"  # Wed & Sat at 6:00 UTC
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: github-oss-health-db
+          property: connectionString
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHON_VERSION
+        value: "3.11"
+    startCommand: python app/cli.py deep-analysis --max-repos 20
