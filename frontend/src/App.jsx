@@ -3,6 +3,7 @@ import './App.css'
 import UniverseOverview from './pages/UniverseOverview'
 import RepoDetail from './pages/RepoDetail'
 import Watchlist from './pages/Watchlist'
+import TopVelocity from './pages/TopVelocity'
 import Methodology from './pages/Methodology'
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
             <Link to="/" className="nav-title">GitHub OSS Health</Link>
             <div className="nav-links">
               <Link to="/">Universe</Link>
+              <Link to="/velocity">Top Velocity</Link>
               <Link to="/watchlist">Watchlist</Link>
               <Link to="/methodology">Methodology</Link>
             </div>
@@ -24,6 +26,7 @@ function App() {
           <Routes>
             <Route path="/" element={<UniverseOverview />} />
             <Route path="/repos/:owner/:repo" element={<RepoDetail />} />
+            <Route path="/velocity" element={<TopVelocity />} />
             <Route path="/watchlist" element={<Watchlist />} />
             <Route path="/methodology" element={<Methodology />} />
           </Routes>

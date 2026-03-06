@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, and_
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.database import get_db
 from app.models.repo import Repo
@@ -147,5 +147,92 @@ def list_repos(
                 "first_discovered_at": repo.first_discovered_at.isoformat(),
             }
             for repo in repos
+        ],
+    }
+
+
+@router.get("/top-velocity")
+def get_top_velocity_repos(
+    days: int = Query(7, ge=1, le=30),
+    limit: int = Query(20, le=100),
+    db: Session = Depends(get_db),
+):
+    """
+    Get repos with highest star velocity (stars gained per day).
+
+    This is the key metric for finding fast-growing projects before VCs.
+
+    Query params:
+    - days: Time window to calculate velocity (default: 7, max: 30)
+    - limit: Max results (default: 20, max: 100)
+    """
+    cutoff_date = datetime.utcnow() - timedelta(days=days)
+
+    # Get repos with at least 2 snapshots in the time window
+    repos_with_velocity = []
+
+    eligible_repos = db.query(Repo).filter(Repo.eligible == True).all()
+
+    for repo in eligible_repos:
+        # Get oldest and newest snapshots in window
+        oldest_snapshot = (
+            db.query(DiscoverySnapshot)
+            .filter(
+                DiscoverySnapshot.repo_id == repo.id,
+                DiscoverySnapshot.snapshot_date >= cutoff_date
+            )
+            .order_by(DiscoverySnapshot.snapshot_date.asc())
+            .first()
+        )
+
+        newest_snapshot = (
+            db.query(DiscoverySnapshot)
+            .filter(DiscoverySnapshot.repo_id == repo.id,
+                    DiscoverySnapshot.snapshot_date >= cutoff_date)
+            .order_by(DiscoverySnapshot.snapshot_date.desc())
+            .first()
+        )
+
+        if oldest_snapshot and newest_snapshot and oldest_snapshot.id != newest_snapshot.id:
+            star_diff = newest_snapshot.stars - oldest_snapshot.stars
+            time_diff = (newest_snapshot.snapshot_date - oldest_snapshot.snapshot_date).total_seconds() / 86400
+
+            if time_diff > 0:
+                velocity = star_diff / time_diff
+                growth_pct = (star_diff / oldest_snapshot.stars * 100) if oldest_snapshot.stars > 0 else 0
+
+                repos_with_velocity.append({
+                    "repo": repo,
+                    "velocity": velocity,
+                    "star_diff": star_diff,
+                    "growth_pct": growth_pct,
+                    "oldest_stars": oldest_snapshot.stars,
+                    "newest_stars": newest_snapshot.stars,
+                    "days_measured": time_diff,
+                })
+
+    # Sort by velocity descending
+    repos_with_velocity.sort(key=lambda x: x["velocity"], reverse=True)
+    top_repos = repos_with_velocity[:limit]
+
+    return {
+        "time_window_days": days,
+        "repos_analyzed": len(eligible_repos),
+        "repos_with_data": len(repos_with_velocity),
+        "top_velocity": [
+            {
+                "rank": i + 1,
+                "full_name": r["repo"].full_name,
+                "owner": r["repo"].owner,
+                "name": r["repo"].name,
+                "language": r["repo"].language,
+                "velocity_stars_per_day": round(r["velocity"], 2),
+                "stars_gained": r["star_diff"],
+                "growth_percent": round(r["growth_pct"], 1),
+                "current_stars": r["newest_stars"],
+                "days_measured": round(r["days_measured"], 1),
+                "github_url": f"https://github.com/{r['repo'].full_name}",
+            }
+            for i, r in enumerate(top_repos)
         ],
     }

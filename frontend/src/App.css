@@ -344,3 +344,109 @@
   text-align: center;
   margin-top: 2rem;
 }
+
+/* Top Velocity styles */
+.top-velocity .controls {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  margin: 2rem 0;
+  padding: 1rem;
+  background: #242424;
+  border-radius: 8px;
+}
+
+.top-velocity .controls select {
+  padding: 0.5rem 1rem;
+  background: #333;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 4px;
+  margin-left: 0.5rem;
+  cursor: pointer;
+}
+
+.top-velocity .stats-badge {
+  color: #888;
+  font-size: 0.9rem;
+}
+
+.velocity-table {
+  margin: 2rem 0;
+}
+
+.velocity-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.velocity-table th {
+  background: #242424;
+  padding: 1rem;
+  text-align: left;
+}
+
+.velocity-table td {
+  padding: 1rem;
+  border-bottom: 1px solid #333;
+}
+
+.velocity-table .top-rank {
+  background: rgba(76, 175, 80, 0.1);
+}
+
+.velocity-table .rank {
+  font-size: 1.2rem;
+  text-align: center;
+  width: 50px;
+}
+
+.velocity-table .velocity {
+  font-weight: bold;
+}
+
+.velocity-table .velocity-value {
+  color: #4CAF50;
+  font-size: 1.1rem;
+}
+
+.velocity-table .velocity-unit {
+  color: #888;
+  font-size: 0.8rem;
+  margin-left: 2px;
+}
+
+.velocity-table .stars-gained {
+  color: #4CAF50;
+}
+
+.velocity-table .growth-pct .high-growth {
+  color: #ff9800;
+  font-weight: bold;
+}
+
+.top-velocity .no-data {
+  background: #242424;
+  padding: 2rem;
+  border-radius: 8px;
+  text-align: center;
+  margin-top: 2rem;
+}
+
+.top-velocity .info-box {
+  margin: 2rem 0;
+  padding: 1.5rem;
+  background: #1a2a1a;
+  border-radius: 8px;
+  border-left: 4px solid #4CAF50;
+}
+
+.top-velocity .info-box h3 {
+  margin-top: 0;
+  color: #4CAF50;
+}
+
+.top-velocity .info-box p {
+  margin-bottom: 0;
+  color: #aaa;
+}
